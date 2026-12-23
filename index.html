@@ -7825,9 +7825,17 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
 
   /* ---------- 音（SE試作の新案8種をWeb Audioで合成。音ON/OFF維持） ---------- */
   var audioContext = null, audioMaster = null, noiseBuffer = null;
+  // ホーム画面から戻った後は、状態表示が running でも実際は鳴らない
+  // ことがある（iOS実機で確認）。戻ったことを覚えておき、最初の
+  // タッチで音の仕組みごと作り直すための目印。
+  var audioNeedsRebuild = false;
   function createAudioContext() {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
+    // 対応端末では再生用と宣言する（消音スイッチの影響を受けにくくする）
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch (e) {}
     audioContext = new AC();
     audioMaster = audioContext.createGain();
     audioMaster.gain.value = 0.9;
@@ -7839,32 +7847,69 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
     for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     return audioContext;
   }
-  function resumeAudio() {
+  // 無音バッファを一瞬鳴らして、タッチの許可の中で音を解錠する
+  function unlockAudio() {
+    try {
+      var src = audioContext.createBufferSource();
+      src.buffer = audioContext.createBuffer(1, 1, audioContext.sampleRate);
+      src.connect(audioContext.destination);
+      src.start(0);
+    } catch (e) {}
+  }
+  function resumeAudio(fromTouch) {
     if (!soundOn) return null;
     try {
-      // iOSではホーム画面へ戻ると suspended だけでなく interrupted に
-      // なることがある。そのままでは次に開いても音が鳴らないため、
-      // running 以外はすべて再開を試み、閉じていたら作り直す。
-      if (!audioContext || audioContext.state === 'closed') {
+      // ホーム画面から戻った後の最初のタッチでは、旧状態が
+      // interrupted／suspended／running のどれでも、close() の完了を
+      // 待たず同期的に新しい AudioContext を作って resume し、同じ
+      // タッチ処理の中で無音バッファで解錠する（実機確認済みの方法）。
+      // 待つと iOS の操作許可の連鎖が切れて鳴らなくなる。
+      if (fromTouch && audioNeedsRebuild && audioContext) {
+        var old = audioContext;
+        audioNeedsRebuild = false;
         if (!createAudioContext()) return null;
+        var rebuilt = audioContext.resume();
+        if (rebuilt && rebuilt.catch) rebuilt.catch(function () {});
+        unlockAudio();
+        try {
+          var closed = old.close();
+          if (closed && closed.catch) closed.catch(function () {});
+        } catch (e) {}
+        return audioContext;
+      }
+      if (!audioContext || audioContext.state === 'closed') {
+        audioNeedsRebuild = false;
+        if (!createAudioContext()) return null;
+        if (fromTouch) unlockAudio();
       }
       if (audioContext.state !== 'running') {
         var resumed = audioContext.resume();
         if (resumed && resumed.catch) resumed.catch(function () {});
+        if (fromTouch) unlockAudio();
       }
       return audioContext;
     } catch (e) { return null; }
   }
-  function audio() { return resumeAudio(); }
-  // ホーム画面から戻った直後と、戻って最初のタッチで音を復帰させる
+  function audio() { return resumeAudio(false); }
+  // ホーム画面へ戻ったことを覚え、戻って最初のタッチで作り直す
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) resumeAudio();
+    if (document.hidden) {
+      if (audioContext) audioNeedsRebuild = true;
+    } else {
+      resumeAudio(false);
+    }
   });
-  window.addEventListener('pageshow', resumeAudio);
-  window.addEventListener('focus', resumeAudio);
-  document.addEventListener('pointerdown', resumeAudio, true);
-  document.addEventListener('touchstart', resumeAudio,
-    { capture: true, passive: true });
+  window.addEventListener('pagehide', function () {
+    if (audioContext) audioNeedsRebuild = true;
+  });
+  window.addEventListener('pageshow', function () { resumeAudio(false); });
+  window.addEventListener('focus', function () { resumeAudio(false); });
+  document.addEventListener('pointerdown', function () {
+    resumeAudio(true);
+  }, true);
+  document.addEventListener('touchstart', function () {
+    resumeAudio(true);
+  }, { capture: true, passive: true });
   function seNoise(t, dur, type, f0, f1, q, vol) {
     var src = audioContext.createBufferSource(); src.buffer = noiseBuffer; src.loop = true;
     var flt = audioContext.createBiquadFilter(); flt.type = type; flt.Q.value = q;
