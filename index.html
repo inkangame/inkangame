@@ -716,12 +716,14 @@ button:disabled { cursor: default; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  padding: 14px 14px calc(14px + max(env(safe-area-inset-bottom, 0px),
+                                      var(--bottom-padding, 0px)));
 }
 .sheet-backdrop[hidden], .result[hidden] { display: none; }
 .sheet-card, .result-card {
   width: min(100%, 430px);
-  max-height: calc(100svh - 28px);
+  max-height: calc(100svh - 28px - max(env(safe-area-inset-bottom, 0px),
+                                        var(--bottom-padding, 0px)));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   background: var(--card);
@@ -2428,7 +2430,7 @@ button.status-group:active{transform:scale(.93);background:rgba(70,88,107,.14)}
 /* シート/ポップアップはホーム等の画面より上 */
 .sheet-backdrop,.result{z-index:90}
 #skillPanel{z-index:96}
-.sheet-card{max-height:calc(100svh - 24px);overflow-y:auto}
+.sheet-card{max-height:calc(100svh - 28px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));overflow-y:auto}
 #skillPanel .skill-card{background:#2c2721;color:#f4ecd9;border-top:3px solid var(--gold);border-bottom:3px solid var(--gold);text-align:center;transform-origin:center}
 #skillPanel:not([hidden]) .skill-card{animation:makimono-open .38s var(--ease-arrive) both}
 @keyframes makimono-open{from{transform:scaleX(.16);opacity:0}to{transform:none;opacity:1}}
@@ -3524,7 +3526,7 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
           <p><strong>蝕鬼と命の判</strong>：3ターンごとに、蝕鬼「漆」か「疑羅」のどちらかが現れます（同時には1体だけ。画面上部のアイコンをタッチすると詳細が見えます）。漆は盤面のランダムなマス1つを黒い液体「黒漆」で封印します。黒漆には押印できず、自動押印先が黒漆になる押印もできません。黒漆の上下左右すべて（盤端では存在する隣接マスすべて）が陽刻（結印含む）になると撃破できます。疑羅はランダムな2×2マスを「疑心マス」に変えます。疑心マスに押印が当たると、反転ルールは同じでも色が完全にランダムになります。線染めか十字染めが新たに成立すると疑心マス4つとも一気に元に戻って疑羅を撃破できます。撃破報酬はどちらもスキルポイント+1点と即時+5点、結印1個（古い順）の解印です（命の判はもらえません）。疑心マスの色はターンごとに内部で決まっているので、やり直しても変わりません。どちらも3ターンで自然に去り（リターンなし）、黒漆のマスは漆が来る前の状態に戻ります。命の判は初期ゼロ・所持上限1で、詰みになったときに使うかどうか確認されます（自動では消費されません）。一度使うと、その次のターンから5ターンの間は使えません。その間に詰んだら、一手戻すか詰みで終了するかを選ぶことになります。</p>
           <p><strong>全解印</strong>：10ターン目・20ターン目…の開始時に結印が全部解印します。その回の解印加点と複数ボーナスは半減で、命の判のカウントには数えません。そのターンの陽刻目標は全解印後の陽刻数から数えます。9ターン目終了時に詰むと恩恵はありません。</p>
           <p><strong>スキルポイント</strong>：1点入るごとに3キャラのいずれかにランダム注入されます。スキルが使える状態のキャラとクールダウン中のキャラには注入されず、全員対象外なら追加されません。</p>
-          <p><strong>アクティブスキル</strong>：印鑑の下のスキルアイコンをタップすると詳細（効果）が開き、使える状態なら「使用可」ボタンで発動できます。必要ポイントに達したら任意のタイミング（ターン中・ターン開始前どちらでも）に使えます。使用でポイント0、クールダウン2ターン。何回でも使えます。対象選択が必要なスキルは盤面タップで対象を選び、キャンセルできます。</p>
+          <p><strong>アクティブスキル</strong>：印鑑の下のスキルアイコンをタップすると詳細（効果）が開き、使える状態なら「使用可」ボタンで発動できます。必要ポイントに達したら任意のタイミング（ターン中・ターン開始前どちらでも）に使えますが、同じターンに使えるスキルは全体で1回だけです。使用でポイント0、クールダウン3ターン。何回でも使えます。対象選択が必要なスキルは盤面タップで対象を選び、キャンセルできます。</p>
           <div id="characterHelp"></div>
         </div>
 
@@ -3746,9 +3748,9 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
   Inkan.ENEMY_LIFETIME_TURNS = 3;
 
   // アクティブスキル使用後のクールダウン（ターン数）。
-  // 使用したターンの残りと次のターンが注入対象外になり、その次のターンから
+  // 使用したターンの残りと次の2ターンが注入対象外になり、その次のターンから
   // スキルポイントを注入できるようになる（ターン終了ごとに1減る）。
-  Inkan.SKILL_COOLDOWN_TURNS = 2;
+  Inkan.SKILL_COOLDOWN_TURNS = 3;
 
   // 役新規成立でもらえるスキルポイント（スキルで成立した場合は1点）
   Inkan.SKILL_POINTS_PER_BIG_YAKU = 2;
@@ -3886,7 +3888,8 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
  * 「なし」表記のみで、効果はありません）。
  * アクティブスキルは3体全員が使え、スキルポイントが必要数に達したら
  * 任意のタイミング（ターン中・ターン開始前どちらでも）に使用できます。
- * 使用でポイントは0になり、2ターンのクールダウンに入ります。
+ * ただし同じターンに使えるスキルは全体で1回だけです。
+ * 使用でポイントは0になり、3ターンのクールダウンに入ります。
  *
  * C# では CharacterDefinition（ScriptableObject等）と
  * Party（編成）クラスに対応します。
@@ -3920,13 +3923,13 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
       id: 'neko', kanji: '猫', name: '栗の招猫', grade: '初級', material: '栗',
       passive: 'なし（現行仕様ではパッシブ廃止）',
       active: { name: '招福', cost: 3, needsTarget: false,
-        text: '全キャラにスキルポイント+1点（使用可・クールダウン中のキャラには入らない）' }
+        text: '他のキャラにスキルポイント+1点（クールダウン中にも入る。使用可のキャラには入らない）' }
     },
     baku: {
       id: 'baku', kanji: '獏', name: '琥珀の獏', grade: '中級', material: '琥珀',
       passive: 'なし（現行仕様ではパッシブ廃止）',
-      active: { name: '結び直し', cost: 3, needsTarget: true,
-        text: '好きな陽刻マス2つを、自分の枠の色の陽刻に変える（結印は選べない）' }
+      active: { name: '結び直し', cost: 2, needsTarget: true,
+        text: '好きな陽刻マス1つを、自分の枠の色の陽刻に変える（結印は選べない）' }
     },
     hebi: {
       id: 'hebi', kanji: '蛇', name: '瑪瑙の斑蛇', grade: '中級', material: '瑪瑙',
@@ -4673,6 +4676,7 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
       turnComboQualified: false,  // このターンに大役完成か解印が起きたか
       skillPoints: emptyColorMap(),    // 枠ごとのスキルポイント
       skillCooldowns: emptyColorMap(), // 枠ごとのクールダウン残りターン
+      skillUsedThisTurn: false,        // このターンにスキルを使ったか（全体で1回まで）
       hayatePending: false,       // 疾風：次の1回は隣接制限なし
       mikiriActive: false,        // 見切り：このターン中は隣接制限なし＋対称位置も陽刻
       gameOver: false,            // 完了判・詰みで true
@@ -5111,9 +5115,11 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
 
   /* ---------- スキルポイントの獲得 ---------- */
 
-  // その枠のスキルが使える状態か（必要ポイント到達かつクールダウン中でない）
+  // その枠のスキルが使える状態か
+  // （必要ポイント到達・クールダウン中でない・このターン未使用）
   Inkan.isSkillReady = function (game, color) {
-    return game.skillCooldowns[color] <= 0 &&
+    return !game.skillUsedThisTurn &&
+           game.skillCooldowns[color] <= 0 &&
            game.skillPoints[color] >= Inkan.skillCostFor(game.party, color);
   };
 
@@ -5426,6 +5432,7 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
     game.turnComboQualified = false;
     game.turnShoinCount = 0;
     game.turnGoalShoinCount = 0;
+    game.skillUsedThisTurn = false;
     result.phase = 1;
     result.phaseChanged = false;
     // 10ターン目・20ターン目…の開始時に結印全部が解印（加点・複数ボーナス半減、
@@ -5657,7 +5664,8 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
   /*
    * その枠のアクティブスキルが今使えるかどうか。
    * 戻り値: { ok, reason, character, cost, points, cooldown }
-   * reason: 'game-over' | 'cooldown' | 'not-enough-points' |
+   * reason: 'game-over' | 'skill-already-used'（このターン使用済み） |
+   *         'cooldown' | 'not-enough-points' |
    *         'already-active'（疾風・見切りが既に効いている） |
    *         'ink-full'（追い風で朱液が既に最大）
    */
@@ -5671,6 +5679,9 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
     };
     if (game.gameOver) { info.ok = false; info.reason = 'game-over'; return info; }
     if (game.pendingStuck) { info.ok = false; info.reason = 'stuck-pending'; return info; }
+    if (game.skillUsedThisTurn) {
+      info.ok = false; info.reason = 'skill-already-used'; return info;
+    }
     if (info.cooldown > 0) { info.ok = false; info.reason = 'cooldown'; return info; }
     if (info.points < info.cost) {
       info.ok = false; info.reason = 'not-enough-points'; return info;
@@ -5691,13 +5702,14 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
 
   /*
    * アクティブスキルを使う。任意のタイミング（ターン中・ターン開始前
-   * どちらでも）で使え、使用でポイントは0になりクールダウン2ターンに入る。
+   * どちらでも）で使えるが、同じターンに使えるのは全体で1回だけ。
+   * 使用でポイントは0になりクールダウン3ターンに入る。
    * スキル使用は押印回数・一色ロック・隣接条件には影響しない。
    * 盤面を変えるスキルで役が成立したら、押印と同じ報酬がもらえる。
    *
    * color: スキルを使う枠の色
    * params（対象選択が必要なスキルのみ）:
-   *   獏「結び直し」: { orientation: 'row'|'col', index: 0〜5 }
+   *   獏「結び直し」: { cells: [{ x, y }] }（陽刻1マス）
    *   蛇「すり替え」: { x1, y1, x2, y2 }（異なる2マス）
    *   海「潮引き」:   { x, y }（3×3の左上。盤面端では収まる位置に寄せる）
    *   兎「雪解け」:   { x, y }（白紙マスにも使える）
@@ -5722,13 +5734,12 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
       target = { targetColor: targetColor };
     } else if (character.id === 'baku') {
       var cells = params.cells;
-      if (!Array.isArray(cells) || cells.length !== 2 ||
+      if (!Array.isArray(cells) || cells.length !== 1 ||
           cells.some(function (c) {
             return !c || !Inkan.isInsideBoard(c.x, c.y) ||
               Inkan.getCell(game.board, c.x, c.y).state !== Inkan.CellState.POSITIVE ||
               Inkan.getCell(game.board, c.x, c.y).fixed;
-          }) ||
-          (cells[0].x === cells[1].x && cells[0].y === cells[1].y)) {
+          })) {
         return { ok: false, reason: 'invalid-target', color: color };
       }
       target = { cells: cells.map(function (c) { return { x: c.x, y: c.y }; }) };
@@ -5768,6 +5779,7 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
     var scoreBefore = Inkan.currentScore(game).total;
     var boardBefore = Inkan.cloneBoard(game.board);
     pushHistory(game, 'skill');
+    game.skillUsedThisTurn = true;
     game.skillPoints[color] = 0;
     game.skillCooldowns[color] = Inkan.SKILL_COOLDOWN_TURNS;
 
@@ -5801,12 +5813,11 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
       game.tempInk[target.targetColor] += result.inkGained;
       result.inkTargetColor = target.targetColor;
     } else if (character.id === 'neko') {
-      // 招福：全キャラにスキルポイント+1点。注入除外条件を適用し、
-      // 使用可（必要ポイント到達）・クールダウン中のキャラには入らない。
-      // 招猫自身も使用直後でクールダウン中のため対象外になる。
+      // 招福：他のキャラにスキルポイント+1点。クールダウン中にも入るが、
+      // 使用可（必要ポイント到達）のキャラと招猫自身には入らない。
       Inkan.STAMP_COLORS.forEach(function (targetColor) {
         var targetCost = Inkan.skillCostFor(game.party, targetColor);
-        if (game.skillCooldowns[targetColor] > 0 ||
+        if (targetColor === color ||
             game.skillPoints[targetColor] >= targetCost) return;
         game.skillPoints[targetColor] += 1;
         var targetCharacter = Inkan.characterForColor(game.party, targetColor);
@@ -5825,7 +5836,7 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
       // （ターン開始前に使ったらそのターンに適用され、ターン終了で消滅）
       game.mikiriActive = true;
     } else if (character.id === 'baku') {
-      // 結び直し：好きな陽刻マス2つを自分の色の陽刻に変える
+      // 結び直し：好きな陽刻マス1つを自分の色の陽刻に変える
       target.cells.forEach(function (c) {
         var bcell = Inkan.getCell(game.board, c.x, c.y);
         if (bcell.color !== color) {
@@ -5983,6 +5994,7 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
       if (key === '_undoTurn' || key === '_undoKind') return;
       game[key] = snapshot[key];
     });
+    game.skillUsedThisTurn = snapshot.skillUsedThisTurn === true;
     game.history = remainingHistory;
     return true;
   };
@@ -6019,6 +6031,7 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
       turnComboQualified: game.turnComboQualified,
       skillPoints: game.skillPoints,
       skillCooldowns: game.skillCooldowns,
+      skillUsedThisTurn: game.skillUsedThisTurn === true,
       hayatePending: game.hayatePending,
       mikiriActive: game.mikiriActive,
       gameOver: game.gameOver,
@@ -6107,6 +6120,7 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
       game.skillCooldowns[color] = Math.min(Inkan.SKILL_COOLDOWN_TURNS,
         nonNegativeInt(data.skillCooldowns && data.skillCooldowns[color]));
     });
+    game.skillUsedThisTurn = data.skillUsedThisTurn === true;
     game.hayatePending = data.hayatePending === true;
     game.mikiriActive = data.mikiriActive === true;
     game.gameOver = data.gameOver === true;
@@ -6121,6 +6135,9 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
           snap._undoTurn === game.turn &&
           (snap._undoKind === 'stamp' || snap._undoKind === 'skill' ||
            snap._undoKind === 'end');
+      });
+      game.history.forEach(function (snap) {
+        snap.skillUsedThisTurn = snap.skillUsedThisTurn === true;
       });
     }
     game.turnStartPositive = nonNegativeInt(data.turnStartPositive);
@@ -7276,6 +7293,7 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
         'スキル「' + character.active.name + '」の詳細を開く。' +
         'ポイント' + cost + 'つ中' + points + 'つ' +
         (cooldown > 0 ? '、クールダウンあと' + cooldown + 'ターン'
+        : game.skillUsedThisTurn ? '、このターンはスキル使用済み'
         : ready ? '、使用可' : ''));
       var justFilledSeg = (prevSkillPoints[color] !== undefined &&
         points > prevSkillPoints[color])
@@ -7399,8 +7417,7 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
     } else if (skillTarget.characterId === 'hebi' && skillTarget.first) {
       targetText.textContent = '2マス目をタップ';
     } else if (skillTarget.characterId === 'baku') {
-      targetText.textContent = name + (skillTarget.first
-        ? ' 2つ目の陽刻をタップ' : ' 陽刻マスを2つタップ');
+      targetText.textContent = name + ' 陽刻マスを1つタップ';
     } else if (skillTarget.characterId === 'hebi') {
       targetText.textContent = name + ' 1マス目をタップ';
     } else if (skillTarget.characterId === 'umi') {
@@ -8101,6 +8118,7 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
     'not-adjacent': '上下左右にだけ押せます',
     'no-stamp': 'まず1回押してください',
     'enemy-cell': '黒漆には押せません',
+    'skill-already-used': 'このターンは使用済み',
     'cooldown': 'クールダウン中です',
     'not-enough-points': 'ポイント不足',
     'already-active': '既に効いています',
@@ -8285,16 +8303,7 @@ body:not([data-screen="board"]) #rescuePanel,body:not([data-screen="board"]) #re
         setMessage('結印でない陽刻マスを選んでください');
         return;
       }
-      if (!skillTarget.first) {
-        skillTarget.first = { x: x, y: y };
-        render();
-      } else if (skillTarget.first.x === x && skillTarget.first.y === y) {
-        skillTarget.first = null;
-        render();
-      } else {
-        executeSkill(skillTarget.color,
-          { cells: [skillTarget.first, { x: x, y: y }] });
-      }
+      executeSkill(skillTarget.color, { cells: [{ x: x, y: y }] });
     }
   }
 
